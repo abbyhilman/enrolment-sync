@@ -51,6 +51,10 @@ AI added `.gitattributes` for LF source checkout while retaining the original CR
 
 An independent `git clone --no-hardlinks` matched all 79 audited file hashes. With fresh database/dependency volumes, it passed 83 PHP tests (452 assertions on this run), 11 UI tests, PHPCS, PHPStan, TypeScript/build, schema/sample dry-run/no-write checks, smoke, and the 200k/128M benchmark. Browser sample preview/details/apply saved 32 records only in the disposable reviewer database, with no captured console warnings/errors. Main development counts/revision remained unchanged. Evidence: `../../local-runtime/git-rehearsal.log`. Subsequent application changes are limited to README/DECISIONS/AI_USAGE recording these results, committed separately. Source ZIP and a self-contained Git bundle are prepared locally with checksums; no source upload or remote publication was performed.
 
+## Session 8 Bug Hunter correction
+
+The user requested a full QA pass. Bug Hunter reproduced a React workflow race: typing a search and immediately applying allowed the pending debounce to fetch rows and replace the `applying` phase with `idle` before the apply response arrived. The `busy` ref still prevented a duplicate write, but the UI could display a ready state and enabled controls prematurely. A deterministic fake-clock test failed on the old code (`../../local-runtime/bughunter-before.log`). Search debounce now pauses during upload/apply and resumes after the operation; the regression and all 13 UI tests pass. A separate network-interrupted apply test verifies retry uses the same preview/token. API negative cases were also expanded for invalid filters, pagination, methods, and literal wildcard searching.
+
 ## Verification boundaries
 
 The final check log in `../../local-runtime/verification.log` records PHPUnit, PHPCS, PHPStan, TypeScript, Vitest, Vite build, schema idempotency, smoke, and health results. API integration uses a real isolated HTTP server and `sync_test`; benchmark uses `sync_benchmark`. The final 200k dry-run/apply metrics and cleanup assertions are in `../../local-runtime/benchmark.log`.

@@ -38,9 +38,10 @@ export function App() {
   }
   useEffect(() => { void checkHealth(); }, []);
   useEffect(() => {
+    if (busy.current) return;
     const timer = window.setTimeout(() => { setQueryText(search); setPage(1); }, 250);
     return () => window.clearTimeout(timer);
-  }, [search]);
+  }, [search, phase]);
   useEffect(() => {
     if (!previewId) return;
     const controller = new AbortController();

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import type { ImportRow, Preview } from '../types/import';
@@ -58,7 +58,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('fetch', fetchMock);
 });
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 async function upload() {
   fireEvent.change(screen.getByLabelText('Choose CSV file'), { target: { files: [new File(['csv data'], 'enrolments.csv', { type: 'text/csv' })] } });
@@ -153,12 +153,44 @@ describe('Enrolment import workflow', () => {
     expect(screen.getByRole('heading', { name: 'Review your changes' })).toBeInTheDocument();
   });
 
+  it('keeps apply pending when a debounced search settles during the request', async () => {
+    deferApply = true;
+    render(<App />);
+    await upload();
+    vi.useFakeTimers();
+    fireEvent.change(screen.getByLabelText('Search records'), { target: { value: 'Tāne' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1 change' }));
+    const queriesBefore = fetchMock.mock.calls.filter(([url]) => url.includes('/rows?')).length;
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    vi.useRealTimers();
+    expect(screen.getByRole('button', { name: 'Applying changes…' })).toBeDisabled();
+    expect(fetchMock.mock.calls.filter(([url]) => url.includes('/rows?'))).toHaveLength(queriesBefore);
+    if (!holdApply) throw new Error('Expected pending apply');
+    holdApply(response({ status: 'applied', already_applied: false, summary: preview().summary }));
+    await screen.findByText('Import complete');
+  });
+
   it('previews the sample through the real upload API boundary', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Try sample CSV' }));
     await screen.findByRole('heading', { name: 'Review your changes' });
     const call = fetchMock.mock.calls.find(([url]) => url.endsWith('/preview'));
     expect(call?.[1]?.body).toBeInstanceOf(FormData);
+  });
+
+  it('allows safe retry when the apply response cannot be confirmed', async () => {
+    render(<App />);
+    await upload();
+    fetchMock.mockRejectedValueOnce(new Error('Network interruption'));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1 change' }));
+    await screen.findByText('The apply result could not be confirmed. Retry apply safely.');
+    expect(screen.getByRole('button', { name: 'Apply 1 change' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1 change' }));
+    await screen.findByText('Import complete');
+    const applies = fetchMock.mock.calls.filter(([url]) => url.endsWith('/apply'));
+    expect(applies).toHaveLength(2);
+    expect(applies[0][0]).toBe(applies[1][0]);
+    expect(applies[0][1]?.body).toBe(applies[1][1]?.body);
   });
 
   it('opens record details as a named modal and restores focus when cancelled', async () => {
