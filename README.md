@@ -92,7 +92,7 @@ Real HTTP checks through the cloned Compose stack's Vite proxy passed upload, co
 
 Git history starts with one honest baseline of the already-implemented application, followed by the clone-verification documentation change. Earlier implementation predates Git and is not represented as fabricated incremental commits. `.gitattributes` keeps source checkout line endings at LF while preserving the supplied CSV bytes. Local credentials and runtime files remain ignored.
 
-The supplied handoff's `local-runtime/submission-final/` contains the latest source ZIP, a self-contained `enrolment-sync.bundle`, SHA-256 sidecars, and source/provenance manifests. Older packages are historical evidence. A source ZIP does not contain `.git`. To review the history offline:
+The supplied handoff's `local-runtime/submission-ready/` contains the submission source ZIP, a self-contained `enrolment-sync.bundle`, SHA-256 checksums, and source/provenance manifests. Earlier packages are historical evidence. The operator's final gate list lives outside the application repository in `../planning/SUBMISSION_CHECKLIST.md`. A source ZIP does not contain `.git`. To review the history offline:
 
 ```sh
 git clone /path/to/enrolment-sync.bundle enrolment-sync
