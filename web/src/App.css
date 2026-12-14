@@ -176,6 +176,7 @@ td strong { font-size: 13px; font-weight: 600; }
   .preview-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
   .summary-item { padding: 14px 12px; }.summary-item strong { font-size: 25px; }.summary-label { font-size: 10px; gap: 4px; }
   .table-toolbar { gap: 12px; }.search-field { flex-basis: 100%; }.filter-controls { width: 100%; }
+  .button, .button-small, .text-button, .connection, .search-field, select { min-height: 44px; }
   .record-details-trigger { min-height: 44px; }
   .apply-bar { position: static; padding: 17px; }.apply-actions { align-self: stretch; justify-content: flex-end; }
   .workspace-footer { font-size: 9px; flex-wrap: wrap; }
@@ -186,7 +187,7 @@ td strong { font-size: 13px; font-weight: 600; }
   .upload-panel { padding: 19px; }.dropzone { padding: 30px 12px 24px; }.dropzone h3 { font-size: 15px; }
   .summary-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }.summary-item { grid-column: span 2; border-bottom: 1px solid var(--border); }
   .summary-item:nth-child(3) { border-right: 0; }.summary-item:nth-child(n+4) { grid-column: span 3; border-bottom: 0; }
-  .file-bar { padding: 13px; gap: 10px; }.file-change { font-size: 10px; padding: 8px; min-height: 38px; }
+  .file-bar { padding: 13px; gap: 10px; }.file-change { font-size: 10px; padding: 8px; min-height: 44px; }
   .filter-controls select { flex: 1; min-width: 0; max-width: none; }
   .pagination { flex-direction: column; align-items: flex-start; gap: 13px; }.pagination > div { width: 100%; justify-content: space-between; }
   .apply-actions { flex-direction: column-reverse; }.apply-actions .button { width: 100%; min-height: 44px; }
@@ -198,7 +199,7 @@ td strong { font-size: 13px; font-weight: 600; }
   .header-inner { gap: 8px; }
   .brand { font-size: 14px; }
   .brand-mark { width: 27px; height: 27px; }
-  .connection { font-size: 9px; padding: 7px; gap: 5px; }
+  .connection { font-size: 10px; padding: 7px; gap: 5px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
