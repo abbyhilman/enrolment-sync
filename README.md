@@ -12,7 +12,7 @@ The local import workflow is implemented and verified:
 - Strict machine-readable CLI dry run, newer-source protection, identical re-import idempotency, stale-preview rejection, and idempotent API retries.
 - PostgreSQL 16 schema, PHP 8.4, Node 22, and Docker Compose. Schema is installed idempotently on API startup.
 
-An isolated clean-directory reviewer rehearsal and local source-package audit have passed. Git history/private repository sharing remain pending; no clone-based rehearsal or external submission is claimed. The optional MCP server is not implemented.
+A local Git baseline, independent clone-based reviewer rehearsal, and source-package audit have passed. Private repository hosting/sharing remain pending. The optional MCP server is not implemented.
 
 ## Run with Docker
 
@@ -79,13 +79,27 @@ Wrong preview tokens return 403, changed database/file state returns 409, expire
 
 ## Verified results (2026-12-14)
 
-The latest clean-directory rehearsal passed Composer validation, PHPCS, PHPStan level 8, 83 PHPUnit tests (422 assertions on the recorded run), the 5,000-row/32M smoke, TypeScript, all 11 Vitest tests, and Vite build. The PHP tests include real HTTP uploads, CLI/API parity against initial and populated database states, rollback injection, five rounds of two real concurrent CLI writers, token/retry/stale checks, formula-safe CSV export, and TTL cleanup with a locked preview. Assertion counts can vary with concurrency polling. Evidence is retained in the supplied handoff's `../../local-runtime/rehearsal.log`.
+The latest rehearsal used an independent local Git clone of baseline `e86ccc82677617fd1e96094e704245176cde003d`. It passed Composer validation, PHPCS, PHPStan level 8, 83 PHPUnit tests (452 assertions on the recorded run), the 5,000-row/32M smoke, TypeScript, all 11 Vitest tests, and Vite build. The PHP tests include real HTTP uploads, CLI/API parity against initial and populated database states, rollback injection, five rounds of two real concurrent CLI writers, token/retry/stale checks, formula-safe CSV export, and TTL cleanup with a locked preview. Assertion counts can vary with concurrency polling. Evidence is retained in the supplied handoff's `../../local-runtime/git-rehearsal.log`; the previous clean-directory run remains in `rehearsal.log`.
 
-A 200,000-record benchmark at PHP `memory_limit=128M` completed both strict JSON dry run and actual apply; each returned 199,991 creates, 7 skipped records, and 2 distant conflicts. In the latest clean-directory run, dry run took 12.606 seconds with 4,194,304 peak PHP bytes; apply took 14.496 seconds with 6,291,456 peak PHP bytes. Every row/reason and workspace cleanup assertion passed. Exact output is in `../../local-runtime/rehearsal.log` in the supplied handoff; the earlier benchmark remains in `../../local-runtime/benchmark.log`. PHP peak allocation does not include PostgreSQL or OS/native-process memory.
+A 200,000-record benchmark at PHP `memory_limit=128M` completed both strict JSON dry run and actual apply; each returned 199,991 creates, 7 skipped records, and 2 distant conflicts. In the latest Git-clone run, dry run took 10.790 seconds with 4,194,304 peak PHP bytes; apply took 17.541 seconds with 6,291,456 peak PHP bytes. Every row/reason and workspace cleanup assertion passed. Exact output is in `../../local-runtime/git-rehearsal.log` in the supplied handoff; earlier runs remain in `rehearsal.log` and `benchmark.log`. PHP peak allocation does not include PostgreSQL or OS/native-process memory.
 
 The latest UI checks at 1600/1024/390/320 px verified aligned content edges, stable table columns, details actions at the right edge, balanced mobile summary rows, responsive modal scrolling, and no page overflow. Escape restored focus after inspecting a long email. The isolated reviewer UI also previewed the sample and saved its 32 eligible records with no captured console errors/warnings. Touch hardware, virtual keyboards, and screen-reader software were not tested. The earlier browser automation download listener stalled; the HTTP response, CSV contents, download URL, and Content-Disposition are covered independently.
 
-For the clean-directory rehearsal, only application source and lockfiles were copied; local `.env`, dependencies, caches, preview data, planning documents, and original attachments were excluded. Fresh Compose database/dependency volumes and separate host ports were used. Schema creation was repeated, strict sample dry-run JSON was validated on an empty database, and counts/revision were unchanged by the dry run. Main development database counts/revision stayed unchanged throughout. Temporary reviewer containers/volumes were removed after verification. A SHA-256 source manifest identifies the snapshot because this workspace has no Git history yet.
+The Git clone used `--no-hardlinks`; all 79 tracked files matched the audited baseline byte-for-byte. Local `.env`, dependencies, caches, preview data, planning documents, and original attachments were excluded. Fresh Compose database/dependency volumes and separate host ports were used. Schema creation was repeated, strict sample dry-run JSON was validated on an empty database, and counts/revision were unchanged by the dry run. Main development database counts/revision stayed unchanged throughout. The browser preview/details/apply flow saved 32 sample records only in the disposable reviewer database, with no captured console warnings/errors. Temporary reviewer containers/volumes were removed after verification. Subsequent changes record this evidence in documentation; executable/configuration files retain the tested baseline content.
+
+## Local history and offline review
+
+Git history starts with one honest baseline of the already-implemented application, followed by the clone-verification documentation change. Earlier implementation predates Git and is not represented as fabricated incremental commits. `.gitattributes` keeps source checkout line endings at LF while preserving the supplied CSV bytes. Local credentials and runtime files remain ignored.
+
+The supplied handoff's `local-runtime/submission-git/` contains a source ZIP, a self-contained `enrolment-sync.bundle` with local history, SHA-256 sidecars, and source/provenance manifests. A source ZIP does not contain `.git`. To review the history offline:
+
+```sh
+git clone /path/to/enrolment-sync.bundle enrolment-sync
+cd enrolment-sync
+git log --oneline
+```
+
+Then follow the Docker setup above. No remote repository or reviewer access has been configured yet.
 
 ## Configuration
 
