@@ -1,0 +1,24 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use EnrolmentSync\Config\DatabaseConfig;
+use EnrolmentSync\Core\ImportService;
+use EnrolmentSync\Database\ConnectionFactory;
+use EnrolmentSync\Http\PreviewWorkspace;
+use EnrolmentSync\Mcp\ImportToolHandler;
+use EnrolmentSync\Mcp\StdioMcpServer;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+try {
+    $pdo = ConnectionFactory::connect(DatabaseConfig::fromEnvironment());
+    $root = getenv('MCP_PREVIEW_STORAGE') ?: dirname(__DIR__) . '/storage/mcp-previews';
+    $ttl = (int) (getenv('PREVIEW_TTL_SECONDS') ?: 7200);
+    $handler = new ImportToolHandler(new ImportService($pdo), new PreviewWorkspace($root, $ttl));
+    (new StdioMcpServer($handler))->run(STDIN, STDOUT);
+} catch (Throwable) {
+    fwrite(STDERR, "Unable to start MCP server. Check database configuration and preview storage.\n");
+    exit(1);
+}

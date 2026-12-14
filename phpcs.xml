@@ -4,6 +4,7 @@
 
     <file>public</file>
     <file>bin/sync</file>
+    <file>bin/mcp-server</file>
     <file>src</file>
     <file>tests</file>
     <file>scripts</file>

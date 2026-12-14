@@ -242,6 +242,21 @@ final class ImportApiTest extends TestCase
         $id = $data['preview_id'];
         self::assertSame(400, $this->request("/api/imports/$id/rows?per_page=999")[0]);
         self::assertSame(400, $this->request("/api/imports/$id/rows?action[]=create")[0]);
+        foreach (['per_page=0', 'page=-1', 'action=delete', 'reason=unknown', 'reason[]=ok'] as $invalid) {
+            self::assertSame(400, $this->request("/api/imports/$id/rows?$invalid")[0]);
+        }
+        self::assertSame(400, $this->request("/api/imports/$id/rows?q=" . str_repeat('a', 201))[0]);
+        self::assertSame(405, $this->request("/api/imports/$id/apply")[0]);
+        self::assertSame(405, $this->request("/api/imports/$id/rows", [])[0]);
+        [$status, $json] = $this->request("/api/imports/$id/rows?q=%25");
+        self::assertSame(200, $status);
+        self::assertSame(0, json_decode($json, true, 512, JSON_THROW_ON_ERROR)['pagination']['total_items']);
+        [$status, $json] = $this->request("/api/imports/$id/rows?page=999");
+        self::assertSame(200, $status);
+        self::assertSame(2, json_decode($json, true, 512, JSON_THROW_ON_ERROR)['pagination']['page']);
+        $count = $this->pdo->query('SELECT COUNT(*) FROM enrolments');
+        self::assertNotFalse($count);
+        self::assertSame(0, (int) $count->fetchColumn());
         self::assertSame(404, $this->request('/api/imports/00000000-0000-0000-0000-000000000000/rows')[0]);
     }
 }

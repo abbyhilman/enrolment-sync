@@ -10,9 +10,10 @@ The local import workflow is implemented and verified:
 - Full-width horizontal import progress, responsive grid details dialog with keyboard/focus support, and shared data-loading skeletons for preview, records, and apply. Motion respects reduced-motion preferences.
 - One shared PHP core for CLI and HTTP: bounded streaming CSV parsing, Unicode normalisation, Auckland-to-UTC conversion, whole-file conflicts, PostgreSQL diffing, and atomic upsert-only application.
 - Strict machine-readable CLI dry run, newer-source protection, identical re-import idempotency, stale-preview rejection, and idempotent API retries.
+- Optional stdio MCP server with preview-before-apply tokens, the same shared core, and automated subprocess tests.
 - PostgreSQL 16 schema, PHP 8.4, Node 22, and Docker Compose. Schema is installed idempotently on API startup.
 
-A local Git baseline, independent clone-based reviewer rehearsal, and source-package audit have passed. Private repository hosting/sharing remain pending. The optional MCP server is not implemented.
+A local Git baseline, independent clone-based reviewer rehearsal, and source-package audit have passed. The repository is hosted privately at [abbyhilman/enrolment-sync](https://github.com/abbyhilman/enrolment-sync). Reviewer invitations are pending the reviewer's GitHub username.
 
 ## Run with Docker
 
@@ -99,7 +100,39 @@ cd enrolment-sync
 git log --oneline
 ```
 
-Then follow the Docker setup above. No remote repository or reviewer access has been configured yet.
+Then follow the Docker setup above. The private origin is configured; external reviewer access awaits the reviewer username.
+
+## Optional MCP server
+
+The server implements the [MCP stdio transport](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports), [lifecycle](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle), and [tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools) contracts for protocol version `2025-06-18`. Start the Compose stack first so its database/schema are ready, then use an interactive client process without allocating a TTY:
+
+```sh
+docker compose exec -T api php bin/mcp-server
+```
+
+Example MCP client configuration (replace the project path with your checkout):
+
+```json
+{
+  "mcpServers": {
+    "enrolment-sync": {
+      "command": "docker",
+      "args": ["compose", "--project-directory", "/absolute/path/enrolment-sync", "exec", "-T", "api", "php", "bin/mcp-server"]
+    }
+  }
+}
+```
+
+After `initialize` and `notifications/initialized`, discover the tools with `tools/list`:
+
+| Tool | Arguments | Effect |
+| --- | --- | --- |
+| `preview_import` | `file_path` | Read-only PostgreSQL preview; returns summary, first 25 rows with changes, token, file hash, revision, and expiry |
+| `apply_import` | `file_path`, `preview_token` | Applies the exact previewed file atomically; returns result summary and idempotent retry status |
+
+Paths refer to the server filesystem: for the supplied sample use `/app/sample/enrolments_sample.csv`. Inspect the preview and obtain operator approval before calling apply. The token is opaque, contains a random preview identifier/capability, and is verified against a server-held hash. It binds the canonical original path, file contents, immutable snapshot, expiry, and database revision. Missing/bogus/tampered/expired tokens, another file (even identical bytes at another path), changed files, and DB drift are rejected. The original file and snapshot must remain available. Reusing an already-applied valid token retries safely without another enrolment mutation.
+
+This is a trusted local subprocess with the launcher's file/database permissions; there is no network MCP listener or remote authentication layer. Do not expose it to untrusted clients or pass tokens into logs. JSON-RPC stdout contains only newline-delimited messages; diagnostics go to stderr. Requests are capped at 64 KiB. Tool failures use `isError`; malformed messages/arguments use JSON-RPC errors. Workspaces default to `storage/mcp-previews`, are ignored by Git, and expire with `PREVIEW_TTL_SECONDS`; `MCP_PREVIEW_STORAGE` can override the directory when passed into the server process. Tests cover protocol recovery, bounded framing, read-only preview, restart/retry, token/file/expiry/drift refusal, busy locks, malformed files, and CLI tuple parity.
 
 ## Configuration
 

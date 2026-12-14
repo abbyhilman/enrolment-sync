@@ -189,8 +189,10 @@ describe('Enrolment import workflow', () => {
     await screen.findByText('Import complete');
     const applies = fetchMock.mock.calls.filter(([url]) => url.endsWith('/apply'));
     expect(applies).toHaveLength(2);
-    expect(applies[0][0]).toBe(applies[1][0]);
-    expect(applies[0][1]?.body).toBe(applies[1][1]?.body);
+    const [first, second] = applies;
+    if (!first || !second) throw new Error('Expected the initial apply and its retry');
+    expect(first[0]).toBe(second[0]);
+    expect(first[1]?.body).toBe(second[1]?.body);
   });
 
   it('opens record details as a named modal and restores focus when cancelled', async () => {

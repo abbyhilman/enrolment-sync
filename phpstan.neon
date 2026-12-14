@@ -4,6 +4,7 @@ parameters:
     tmpDir: .phpstan
     paths:
         - bin/sync
+        - bin/mcp-server
         - public
         - src
         - tests
