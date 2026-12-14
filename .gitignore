@@ -1,0 +1,22 @@
+# Environment secrets
+.env*
+!.env.example
+
+# PHP dependencies & tooling caches
+/vendor/
+/.phpunit.cache/
+/.phpstan/
+
+# Frontend dependencies & build output
+/web/node_modules/
+/web/dist/
+
+# Runtime temporary preview & SQLite artifacts
+/storage/previews/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

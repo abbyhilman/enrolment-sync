@@ -1,0 +1,10 @@
+parameters:
+    level: 8
+    phpVersion: 80400
+    tmpDir: .phpstan
+    paths:
+        - bin/sync
+        - public
+        - src
+        - tests
+        - scripts

@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Preserve the original supplied CSV bytes, including CRLF line endings.
+/sample/*.csv -text whitespace=cr-at-eol

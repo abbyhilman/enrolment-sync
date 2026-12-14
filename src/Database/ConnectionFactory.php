@@ -1,0 +1,24 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EnrolmentSync\Database;
+
+use EnrolmentSync\Config\DatabaseConfig;
+use PDO;
+
+final class ConnectionFactory
+{
+    public static function connect(DatabaseConfig $config): PDO
+    {
+        $pdo = new PDO($config->toPdoDsn(), $config->user, $config->password, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_TIMEOUT => 5,
+        ]);
+        $pdo->exec("SET TIME ZONE 'UTC'");
+
+        return $pdo;
+    }
+}

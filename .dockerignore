@@ -1,0 +1,9 @@
+.git
+.env*
+!.env.example
+vendor
+web/node_modules
+web/dist
+storage
+.phpunit.cache
+.phpstan
