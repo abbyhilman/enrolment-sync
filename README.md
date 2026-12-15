@@ -13,7 +13,41 @@ The local import workflow is implemented and verified:
 - Optional stdio MCP server with preview-before-apply tokens, the same shared core, and automated subprocess tests.
 - PostgreSQL 16 schema, PHP 8.4, Node 22, and Docker Compose. Schema is installed idempotently on API startup.
 
-A local Git baseline, independent clone-based reviewer rehearsal, and source-package audit have passed. The repository is hosted privately at [abbyhilman/enrolment-sync](https://github.com/abbyhilman/enrolment-sync). Reviewer invitations are pending the reviewer's GitHub username.
+A local Git baseline, independent clone-based reviewer rehearsal, and source-package audit have passed. The repository is publicly accessible at [abbyhilman/enrolment-sync](https://github.com/abbyhilman/enrolment-sync); reviewers can browse or clone it without an invitation.
+
+## Import flow
+
+```mermaid
+flowchart TD
+    Upload[Upload CSV or try the sample] --> Parse[Parse, normalize and validate each record]
+    Parse --> FileChecks[Resolve whole-file duplicates and role conflicts]
+    Parse -->|Malformed file| Fix[Fix the CSV and upload again]
+    Fix --> Upload
+    FileChecks --> Diff[Compare candidates with PostgreSQL in a read-only snapshot]
+    Diff --> Review[Review counts, filter rows and inspect field changes]
+    Review --> Rejects[Download rejects.csv for skipped and conflicting rows]
+    Review --> Apply[Choose Apply]
+    Apply --> Guard{Token, expiry, file and database revision valid?}
+    Guard -->|Refresh required| Upload
+    Guard -->|Valid| Write[Atomically upsert eligible create and update records]
+    Write --> Result[Show saved results and retain apply history]
+    Result --> Rejects
+```
+
+This follows the React UI's retained-preview workflow. HTTP and optional MCP delegate to the same `ImportService`; the CLI uses the same rules, with direct imports comparing fresh database state under the writer lock. Preview does not write PostgreSQL, but uses a temporary SQLite workspace. Apply checks the retained context under the appropriate locks and commits enrolments/history together; retrying the same valid applied preview returns the recorded result. Filters only change inspection, and existing enrolments absent from the CSV are kept under the documented non-destructive policy.
+
+## React UI walkthrough
+
+![Enrolment Sync tutorial: sample upload, preview, record details, filters, apply and the rejects download action](docs/assets/ui-walkthrough.gif)
+
+The looping GIF uses the supplied sample in a separate local demo database:
+
+1. Choose a CSV or click **Try sample CSV**.
+2. Review the summary, open **View details**, and filter records that need attention.
+3. Clear filters and click **Apply 32 changes** for the sample on an empty database.
+4. Check the result and use **Download rejects** to fix the four skipped/conflicting records.
+
+The sample has 36 records: 32 eligible creates, 2 skipped records and 2 conflicts. Reimporting it produces 32 unchanged records and the same rejects. The GIF is a captioned sequence captured from the running React UI; its pauses are edited for readability.
 
 ## Run with Docker
 
@@ -100,7 +134,7 @@ cd enrolment-sync
 git log --oneline
 ```
 
-Then follow the Docker setup above. The private origin is configured; external reviewer access awaits the reviewer username.
+Then follow the Docker setup above. The public GitHub repository can also be cloned directly without a reviewer invitation.
 
 ## Optional MCP server
 
